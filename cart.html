@@ -200,7 +200,7 @@ select{padding:6px;border-radius:8px}
             </svg>
             <span id="cartCount" class="badge">0</span>
         </a>
-        <a href="#" class="user-icon">
+        <a href="javascript:void(0)" class="user-icon" onclick="openAuth()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="8" r="4"></circle>
                 <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
@@ -237,8 +237,9 @@ const totalEl = document.getElementById("total");
 const countEl = document.getElementById("count");
 
 function updateCartCount() {
-    cartCount.innerText = cart.length;
-    countEl.innerText = cart.length;
+    const totalQty = cart.reduce((sum, p) => sum + (Number(p.qty) || 1), 0);
+    cartCount.innerText = totalQty;
+    countEl.innerText = totalQty;
 }
 
 function render() {
@@ -294,10 +295,18 @@ function qty(i, q) {
 }
 
 function goToPayment() {
-    const user = JSON.parse(localStorage.getItem("currentUser"));
+    if (cart.length === 0) {
+        alert("Your cart is empty");
+        return;
+    }
+
+    const user = typeof getCurrentUser === "function"
+        ? getCurrentUser()
+        : JSON.parse(localStorage.getItem("currentUser"));
 
     if (!user) {
         alert("Please login before checkout");
+        if (typeof openAuth === "function") openAuth();
         return;
     }
 
@@ -325,9 +334,9 @@ render();
         <div>
             <h3>Quick Links</h3>
             <a href="retrosneaks.html">Home</a>
-            <a href="policies.html#shipping">Shipping Policy</a>
-            <a href="policies.html#payment">Payment Policy</a>
-            <a href="policies.html#about">About Us</a>
+            <a href="info.html#shipping">Shipping Policy</a>
+            <a href="info.html#payment">Payment Policy</a>
+            <a href="info.html#about">About Us</a>
         </div>
         <div>
             <h3>Get In Touch</h3>
@@ -349,5 +358,6 @@ render();
         © 2026 RetroSneaks. All rights reserved.
     </div>
 </footer>
+<script src="auth.js"></script>
 </body>
 </html>

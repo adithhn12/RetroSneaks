@@ -224,79 +224,6 @@ button:hover{background:#222}
 }
 .toast.show{opacity:1;transform:translateY(0)}
 
-.auth-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.55);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-}
-
-.auth-box {
-    background: white;
-    padding: 30px;
-    border-radius: 18px;
-    width: 100%;
-    max-width: 360px;
-    text-align: center;
-    animation: pop 0.25s ease;
-}
-
-@keyframes pop {
-    from { transform: scale(0.9); opacity: 0 }
-    to { transform: scale(1); opacity: 1 }
-}
-
-.auth-box h2 {
-    margin-bottom: 15px;
-}
-
-.auth-box input {
-    width: 100%;
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px solid #ddd;
-    margin-bottom: 12px;
-    font-size: 14px;
-}
-
-.auth-box button {
-    width: 100%;
-    padding: 12px;
-    border-radius: 12px;
-    border: none;
-    background: black;
-    color: white;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-.auth-box button:hover {
-    background: #222;
-}
-
-.switch {
-    font-size: 13px;
-    margin-top: 12px;
-}
-
-.switch a {
-    color: black;
-    font-weight: bold;
-    cursor: pointer;
-    margin-left: 5px;
-}
-
-.close {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-    font-size: 22px;
-    cursor: pointer;
-}
-
 .footer {
     background: #0b0b0b;
     color: white;
@@ -428,76 +355,71 @@ button:hover{background:#222}
 </div>
 
 <div class="container" style="margin:40px auto">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <input id="searchInput" type="search" placeholder="Search sneakers..." style="flex:1;min-width:220px;max-width:360px;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
+        <select id="sortSelect" style="width:auto;min-width:190px;margin:0;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
+            <option value="default">Sort: Featured</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+        </select>
+    </div>
     <div id="productGrid" class="grid grid-4"></div>
 </div>
 
 <div id="toast" class="toast">Added to cart 🛒</div>
 
+<script src="products.js"></script>
 <script>    
 
 function toggleMenu() {
     document.getElementById("navMenu").classList.toggle("show");
 }
 
-const products = {
-    travis: [
-        { name: "Air Jordan 1 Retro Low OG SP 'Canary' x Travis Scott", img: "Travis Scott/Air Jordan 1 Retro Low OG SP 'Canary' x Travis Scott.webp", price: 3899, mrp: 5599 },
-        { name: "Nike Air Jordan 1 Low OG SP 'Black Phantom' x Travis Scott", img: "Travis Scott/Nike Air Jordan 1 Low OG SP 'Black Phantom' x Travis Scott.webp", price: 4499, mrp: 5999 },
-        { name: "Travis Scott x Air Force 1 'Utopia'", img: "Travis Scott/Travis Scott x Air Force 1 'Utopia'.webp", price: 2999, mrp: 4599 },
-        { name: "Travis Scott x Air Jordan 1 Low OG SP 'Medium Olive'", img: "Travis Scott/Travis Scott x Air Jordan 1 Low OG SP 'Medium Olive'.webp", price: 3299, mrp: 4999 },
-        { name: "Travis Scott x Air Jordan 1 Retro Low OG SP 'Velvet Brown'", img: "Travis Scott/Travis Scott x Air Jordan 1 Retro Low OG SP 'Velvet Brown'.webp", price: 3599, mrp: 5499 },
-        { name: "Travis Scott x Jordan Jumpman Jack TR 'Bright Cactus'", img: "Travis Scott/Travis Scott x Jordan Jumpman Jack TR 'Bright Cactus'.webp", price: 2799, mrp: 4299 }
-    ],
-
-    dunks: [
-        { name: "Nike DUNK LOW PARTICULAR ROSE", img: "Dunks/Nike DUNK LOW PARTICULAR ROSE.webp", price: 1299, mrp: 1899 },
-        { name: "Nike DUNK LOW RETRO CREAM", img: "Dunks/Nike DUNK LOW RETRO CREAM.webp", price: 1199, mrp: 1799 },
-        { name: "Nike DUNK LOW RETRO PREMIUM BLACK", img: "Dunks/Nike DUNK LOW RETRO PREMIUM BLACK.webp", price: 1499, mrp: 1999 },
-        { name: "Nike DUNK LOW RETRO PREMIUM", img: "Dunks/Nike DUNK LOW RETRO PREMIUM.webp", price: 1399, mrp: 1899 },
-        { name: "Nike DUNK LOW RETRO SE", img: "Dunks/Nike DUNK LOW RETRO SE.webp", price: 1099, mrp: 1699 },
-        { name: "Nike DUNK LOW", img: "Dunks/Nike DUNK LOW.webp", price: 999, mrp: 1599 }
-    ],
-
-    jordan: [
-        { name: "AIR JORDAN 1 LOW SE OIL GREY", img: "Jordans/AIR JORDAN 1 LOW SE OIL GREY.webp", price: 1599, mrp: 2499 },
-        { name: "AIR JORDAN 1 LOW SE", img: "Jordans/AIR JORDAN 1 LOW SE.webp", price: 1499, mrp: 2399 },
-        { name: "AIR JORDAN 1 MID", img: "Jordans/AIR JORDAN 1 MID.webp", price: 1799, mrp: 2699 },
-        { name: "FLIGHT COURT", img: "Jordans/FLIGHT COURT.webp", price: 1299, mrp: 1999 }
-    ],
-
-    force: [
-        { name: "Air Force 1 '07 COCONUT MILK BLACK", img: "Air Force/Air Force 1 '07 COCONUT MILK BLACK.webp", price: 1099, mrp: 1599 },
-        { name: "Air Force 1 '07 Triple Black", img: "Air Force/Air Force 1 '07 'Triple Black'.webp", price: 1199, mrp: 1699 },
-        { name: "Air Force 1 '07 White", img: "Air Force/Air Force 1 '07 'White'.webp", price: 999, mrp: 1499 },
-        { name: "AIR FORCE 1 MID OFF WHITE", img: "Air Force/AIR FORCE 1 MID OFF WHITE.webp", price: 1299, mrp: 1899 },
-        { name: "Air Force 1 '07 BURGUNDY", img: "Air Force/Air Force 1'07 BURGUNDY.webp", price: 1099, mrp: 1599 },
-        { name: "Air Force 1 '07 UNIVERSITY GOLD", img: "Air Force/Air Force 1'07 UNIVERSITY GOLD.webp", price: 1199, mrp: 1699 }
-    ],
-
-    addidas: [
-        { name: "HANDBALL SPEZIAL", img: "Adidas/HANDBALL SPEZIAL.webp", price: 1099, mrp: 1799 },
-        { name: "SAMBA OG CLOUD WHITE", img: "Adidas/SAMBA OG CLOUD WHITE.webp", price: 1299, mrp: 1999 },
-        { name: "SAMBA OG", img: "Adidas/SAMBA OG.webp", price: 1199, mrp: 1899 },
-        { name: "X CHAVARRIA FORUM 84", img: "Adidas/X CHAVARRIA FORUM 84.webp", price: 1399, mrp: 2199 },
-        { name: "X CHAVARRIA JABBAR LOW BLACK", img: "Adidas/X CHAVARRIA JABBAR LOW BLACK.webp", price: 1499, mrp: 2299 },
-        { name: "X CHAVARRIA JABBAR LOW", img: "Adidas/X CHAVARRIA JABBAR LOW.webp", price: 1399, mrp: 2199 }
-    ]
-};
-
 const grid = document.getElementById("productGrid");
 const cartCount = document.getElementById("cartCount");
+const searchInput = document.getElementById("searchInput");
+const sortSelect = document.getElementById("sortSelect");
+let activeCategory = "travis";
 
 function render(category) {
+    activeCategory = category;
     grid.innerHTML = "";
 
-    products[category].forEach((p, i) => {
+    const query = searchInput.value.trim().toLowerCase();
+    const sortBy = sortSelect.value;
+
+    let items = [];
+    if (query) {
+        Object.keys(PRODUCTS).forEach(cat => {
+            PRODUCTS[cat].forEach((p, idx) => {
+                if (p.name.toLowerCase().includes(query)) {
+                    items.push({ ...p, cat, idx });
+                }
+            });
+        });
+    } else {
+        items = PRODUCTS[category].map((p, idx) => ({ ...p, cat: category, idx }));
+    }
+
+    if (sortBy === "price-asc") {
+        items.sort((a, b) => a.price - b.price);
+    } else if (sortBy === "price-desc") {
+        items.sort((a, b) => b.price - a.price);
+    }
+
+    if (items.length === 0) {
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#666;padding:30px 0">No sneakers found matching "${searchInput.value}".</p>`;
+        return;
+    }
+
+    items.forEach(p => {
         const discount = Math.round((1 - p.price / p.mrp) * 100);
 
         grid.innerHTML += `
         <div>
             <div class="card">
                 <span class="off">${discount}% off</span>
-                <a href="products.html?c=${category}&i=${i}">
+                <a href="products.html?c=${p.cat}&i=${p.idx}">
                     <img src="${p.img}" alt="${p.name}">
                 </a>
                 <h3>${p.name}</h3>
@@ -511,31 +433,27 @@ function render(category) {
                 <option>UK 9</option>
             </select>
 
-            <button onclick="addToCart('${category}', ${i}, this)">+ Add</button>
+            <button onclick="addToCart('${p.cat}', ${p.idx}, this)">+ Add</button>
         </div>`;
     });
 }
 
 function addToCart(category, index, btn) {
     const size = btn.previousElementSibling.value;
-    let cart = JSON.parse(localStorage.getItem("cart")) || [];
-
-    cart.push({
-        name: products[category][index].name,
-        img: products[category][index].img,
-        price: products[category][index].price,  
+    const product = PRODUCTS[category][index];
+    addCartItem({
+        name: product.name,
+        img: product.img,
+        price: product.price,
         size,
         qty: 1
     });
-
-    localStorage.setItem("cart", JSON.stringify(cart));
     updateCartCount();
     showToast();
 }
 
 function updateCartCount() {
-    const cart = JSON.parse(localStorage.getItem("cart")) || [];
-    cartCount.innerText = cart.length;
+    cartCount.innerText = getCartTotalItems();
 }
 
 function showToast() {
@@ -544,168 +462,24 @@ function showToast() {
     setTimeout(() => toast.classList.remove("show"), 2000);
 }
 
+searchInput.addEventListener("input", () => render(activeCategory));
+sortSelect.addEventListener("change", () => render(activeCategory));
+
 document.querySelectorAll(".category").forEach(cat => {
     cat.addEventListener("click", () => {
         document.querySelectorAll(".category").forEach(c => c.classList.remove("active"));
         cat.classList.add("active");
+        searchInput.value = "";
         render(cat.dataset.cat);
     });
 });
-
-let isLogin = true;
-
-function openAuth() {
-    document.getElementById("authModal").style.display = "flex";
-}
-
-function closeAuth() {
-    document.getElementById("authModal").style.display = "none";
-}
-
-function toggleAuth() {
-    isLogin = !isLogin;
-
-    document.getElementById("authTitle").innerText = isLogin ? "Login" : "Register";
-    document.getElementById("switchText").innerText =
-        isLogin ? "Don’t have an account?" : "Already have an account?";
-    document.querySelector(".switch a").innerText = isLogin ? "Register" : "Login";
-    document.getElementById("authError").innerText = "";
-}
-
-function submitAuth() {
-    const email = authEmail.value.trim();
-    const password = authPassword.value.trim();
-    const errorBox = document.getElementById("authError");
-
-    if (!email || !password) {
-        errorBox.innerText = "Please fill all fields";
-        return;
-    }
-
-    let users = JSON.parse(localStorage.getItem("users")) || [];
-
-    if (isLogin) {
-        const user = users.find(u => u.email === email && u.password === password);
-        if (!user) {
-            errorBox.innerText = "Invalid email or password";
-            return;
-        }
-
-        localStorage.setItem("currentUser", email);
-        closeAuth();
-    } else {
-        if (users.some(u => u.email === email)) {
-            errorBox.innerText = "Account already exists";
-            return;
-        }
-
-        users.push({ email, password });
-        localStorage.setItem("users", JSON.stringify(users));
-        toggleAuth();
-    }
-}
 
 render("travis");
 updateCartCount();
 
 </script>
 
-<script>
-let isLogin = true;
-
-function openAuth() {
-    document.getElementById("authModal").style.display = "flex";
-}
-
-function closeAuth() {
-    document.getElementById("authModal").style.display = "none";
-}
-
-function toggleAuth() {
-    isLogin = !isLogin;
-
-    document.getElementById("authTitle").innerText =
-        isLogin ? "Login" : "Register";
-
-    document.getElementById("switchText").innerText =
-        isLogin ? "Don’t have an account?" : "Already have an account?";
-
-    document.querySelector(".switch a").innerText =
-        isLogin ? "Register" : "Login";
-
-    document.getElementById("authName").style.display = isLogin ? "none" : "block";
-    document.getElementById("authAddress").style.display = isLogin ? "none" : "block";
-
-    document.getElementById("authError").innerText = "";
-}
-
-
-function submitAuth() {
-    const name = document.getElementById("authName").value.trim();
-    const email = authEmail.value.trim();
-    const address = document.getElementById("authAddress").value.trim();
-    const password = authPassword.value.trim();
-    const errorBox = document.getElementById("authError");
-
-    let users = JSON.parse(localStorage.getItem("users")) || [];
-
-    if (isLogin) {
-        const user = users.find(u => u.email === email && u.password === password);
-        if (!user) {
-            errorBox.innerText = "Invalid email or password";
-            return;
-        }
-
-        localStorage.setItem("currentUser", JSON.stringify(user));
-        closeAuth();
-
-    } else {
-        if (!name || !email || !address || !password) {
-            errorBox.innerText = "Please fill all fields";
-            return;
-        }
-
-        if (users.some(u => u.email === email)) {
-            errorBox.innerText = "Account already exists";
-            return;
-        }
-
-        const newUser = { name, email, address, password };
-        users.push(newUser);
-
-        localStorage.setItem("users", JSON.stringify(users));
-        toggleAuth();
-    }
-}
-
-
-document.getElementById("authModal").addEventListener("click", e => {
-    if (e.target.id === "authModal") closeAuth();
-});
-</script>
-
-
-<div id="authModal" class="auth-overlay">
-    <div class="auth-box">
-        <span class="close" onclick="closeAuth()">×</span>
-
-        <h2 id="authTitle">Login</h2>
-
-        <input type="text" placeholder="Full Name" id="authName" style="display:none">
-        <input type="email" placeholder="Email" id="authEmail">
-        <input type="text" placeholder="Address" id="authAddress" style="display:none">
-        <input type="password" placeholder="Password" id="authPassword">
-
-<p id="authError" style="color:red;font-size:13px;margin-bottom:10px"></p>
-
-        <button onclick="submitAuth()">Continue</button>
-
-        <p class="switch">
-            <span id="switchText">Don’t have an account?</span>
-            <a onclick="toggleAuth()">Register</a>
-        </p>
-    </div>
-</div>
+<script src="auth.js"></script>
 <footer class="footer">
     <div class="container footer-grid">
 

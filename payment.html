@@ -123,9 +123,10 @@ body{
             After completing payment, please take a screenshot and
             WhatsApp it to <strong>+91 9380418163 or +91 8217693877</strong> for order confirmation.
         </p>
-        <a href="https://wa.me/919380418163" target="_blank">
+        <a href="https://wa.me/919380418163" target="_blank" onclick="completeOrder()">
             <button class="done">Send Payment Screenshot on WhatsApp</button>
         </a>
+        <button class="done" style="background:#111;margin-top:10px" onclick="paymentDone()">I've Completed Payment</button>
     </div>
 </div>
 
@@ -139,7 +140,26 @@ function copyUPI() {
     alert("UPI ID copied!");
 }
 
+function completeOrder() {
+    const currentOrder = JSON.parse(localStorage.getItem("order"));
+    if (currentOrder && !currentOrder.saved) {
+        let history = [];
+        try {
+            history = JSON.parse(localStorage.getItem("orderHistory")) || [];
+            if (!Array.isArray(history)) history = [];
+        } catch (e) {
+            history = [];
+        }
+        history.unshift(currentOrder);
+        localStorage.setItem("orderHistory", JSON.stringify(history));
+        currentOrder.saved = true;
+        localStorage.setItem("order", JSON.stringify(currentOrder));
+    }
+    localStorage.removeItem("cart");
+}
+
 function paymentDone() {
+    completeOrder();
     alert("Thanks! We’ll verify your payment and contact you shortly.");
     window.location.href = "retrosneaks.html";
 }
