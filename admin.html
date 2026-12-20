@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard — RetroSneaks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
+<style>
+    body { background: #f5f5f5; }
+    .admin-wrap { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+    .admin-card { background: #fff; border-radius: 16px; padding: 22px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+    .admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+    .admin-form input, .admin-form select { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+    .admin-form button { padding: 10px 16px; border: none; border-radius: 8px; background: #111; color: #fff; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
+    th { color: #555; font-size: 12px; text-transform: uppercase; }
+    .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .btn-del { background: #fee2e2; color: #b91c1c; }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="container nav">
+        <a href="index.html">
+            <img src="RetroSneaks.png" class="logo-img" alt="RetroSneaks">
+        </a>
+        <div class="menu">
+            <a href="index.html">Storefront</a>
+            <a href="admin.html">Admin Dashboard</a>
+        </div>
+        <div class="nav-icons">
+            <a href="javascript:void(0)" class="user-icon" onclick="openAuth()" aria-label="Account">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
+                </svg>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="admin-wrap">
+    <div id="adminNotice" class="admin-card" style="display:none;text-align:center">
+        <h2>Admin Access Required</h2>
+        <p style="color:#666;margin:10px 0 16px">Please login with an admin account (e.g., <code>admin@retrosneaks.in</code>) to manage products and orders.</p>
+        <button onclick="openAuth()" style="padding:10px 20px;border:none;border-radius:10px;background:#111;color:#fff;cursor:pointer">Login as Admin</button>
+    </div>
+
+    <div id="adminContent" style="display:none">
+        <div class="admin-card">
+            <h2>Add New Sneaker</h2>
+            <form class="admin-form" onsubmit="createProduct(event)">
+                <input id="pName" type="text" placeholder="Sneaker Name" required>
+                <select id="pCat">
+                    <option value="travis">Travis Scott</option>
+                    <option value="dunks">Nike Dunks</option>
+                    <option value="jordan">Air Jordan</option>
+                    <option value="force">Air Force</option>
+                    <option value="addidas">Adidas</option>
+                </select>
+                <input id="pPrice" type="number" placeholder="Price (₹)" required>
+                <input id="pMrp" type="number" placeholder="MRP (₹)" required>
+                <input id="pImg" type="text" placeholder="Image path (e.g. RetroSneaks.png)">
+                <button type="submit">+ Add Product</button>
+            </form>
+        </div>
+
+        <div class="admin-card" style="overflow-x:auto">
+            <h2>Customer Orders (<span id="ordersCount">0</span>)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersBody"></tbody>
+            </table>
+        </div>
+
+        <div class="admin-card" style="overflow-x:auto">
+            <h2>Products (<span id="productsCount">0</span>)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>MRP</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="productsBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="auth.js"></script>
+<script>
+const STATUS_OPTIONS = ["Confirmed", "Confirmed (COD)", "Processing", "Shipped", "Delivered", "Cancelled"];
+
+async function loadAdminData() {
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    if (!user || user.role !== "admin") {
+        document.getElementById("adminNotice").style.display = "block";
+        document.getElementById("adminContent").style.display = "none";
+        return;
+    }
+
+    document.getElementById("adminNotice").style.display = "none";
+    document.getElementById("adminContent").style.display = "block";
+
+    const [ordersRes, prodRes] = await Promise.all([
+        fetch("/api/admin/orders", { credentials: "same-origin" }),
+        fetch("/api/products")
+    ]);
+
+    if (ordersRes.ok) {
+        const { orders } = await ordersRes.json();
+        document.getElementById("ordersCount").innerText = orders.length;
+        document.getElementById("ordersBody").innerHTML = orders.length === 0
+            ? `<tr><td colspan="5" style="color:#666">No orders yet.</td></tr>`
+            : orders.map(o => `
+                <tr>
+                    <td><strong>${o.orderId}</strong><br><small style="color:#666">${o.date}</small></td>
+                    <td>${o.customer.name}<br><small style="color:#666">${o.customer.email}</small></td>
+                    <td>${o.items.map(i => `${i.name} (${i.size}) × ${i.qty}`).join("<br>")}</td>
+                    <td><strong>₹${o.total}</strong><br><small>${o.paymentMethod}</small></td>
+                    <td>
+                        <select onchange="updateOrderStatus('${o.orderId}', this.value)" style="padding:6px;border-radius:6px;border:1px solid #ddd">
+                            ${STATUS_OPTIONS.map(s => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                        </select>
+                    </td>
+                </tr>
+            `).join("");
+    }
+
+    if (prodRes.ok) {
+        const { products } = await prodRes.json();
+        document.getElementById("productsCount").innerText = products.length;
+        document.getElementById("productsBody").innerHTML = products.map(p => `
+            <tr>
+                <td>${p.name}</td>
+                <td>${p.category}</td>
+                <td>₹${p.price}</td>
+                <td>₹${p.mrp}</td>
+                <td><button class="btn-sm btn-del" onclick="deleteProduct('${p.id}')">Delete</button></td>
+            </tr>
+        `).join("");
+    }
+}
+
+async function updateOrderStatus(orderId, status) {
+    await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ status })
+    });
+}
+
+async function createProduct(e) {
+    e.preventDefault();
+    const body = {
+        name: document.getElementById("pName").value.trim(),
+        category: document.getElementById("pCat").value,
+        price: Number(document.getElementById("pPrice").value),
+        mrp: Number(document.getElementById("pMrp").value),
+        img: document.getElementById("pImg").value.trim() || "RetroSneaks.png"
+    };
+    const res = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(body)
+    });
+    if (res.ok) {
+        e.target.reset();
+        loadAdminData();
+    }
+}
+
+async function deleteProduct(id) {
+    const res = await fetch(`/api/admin/products/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        credentials: "same-origin"
+    });
+    if (res.ok) loadAdminData();
+}
+
+window.addEventListener("auth:updated", loadAdminData);
+setTimeout(loadAdminData, 150);
+</script>
+</body>
+</html>

@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>RetroSneaks</title>
+<title>RetroSneaks — Streetwear Sneakers</title>
+<meta name="description" content="RetroSneaks — Curated streetwear sneakers with fast checkout and order tracking.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
 <style>
     .logo-img {
     height: 90px;  
@@ -310,7 +312,7 @@ button:hover{background:#222}
             <a href="info.html#payment">Payment Policy</a>
             <a href="info.html#about">About Us</a>
             <div class="nav-icons">
-                <a href="cart.html" class="cart-icon">
+                <a href="cart.html" class="cart-icon" onclick="openCartDrawer(event)" aria-label="Open shopping cart">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M6 6h15l-1.5 9h-12z"></path>
                         <circle cx="9" cy="21" r="1"></circle>
@@ -318,7 +320,7 @@ button:hover{background:#222}
                     </svg>
                     <span id="cartCount" class="badge">0</span>
                 </a>
-                <a href="javascript:void(0)" class="user-icon" onclick="openAuth()">
+                <a href="javascript:void(0)" class="user-icon" onclick="openAuth()" aria-label="Account">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="8" r="4"></circle>
                         <path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path>
@@ -356,14 +358,23 @@ button:hover{background:#222}
 
 <div class="container" style="margin:40px auto">
     <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:24px">
-        <input id="searchInput" type="search" placeholder="Search sneakers..." style="flex:1;min-width:220px;max-width:360px;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
-        <select id="sortSelect" style="width:auto;min-width:190px;margin:0;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
-            <option value="default">Sort: Featured</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-        </select>
+        <input id="searchInput" type="search" aria-label="Search sneakers" placeholder="Search sneakers..." style="flex:1;min-width:200px;max-width:320px;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <select id="priceFilter" aria-label="Filter by price" style="width:auto;min-width:160px;margin:0;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
+                <option value="all">All Prices</option>
+                <option value="under-1500">Under ₹1,500</option>
+                <option value="1500-3000">₹1,500 – ₹3,000</option>
+                <option value="above-3000">Above ₹3,000</option>
+            </select>
+            <select id="sortSelect" aria-label="Sort sneakers" style="width:auto;min-width:180px;margin:0;padding:10px 14px;border:1px solid #ddd;border-radius:10px;font-size:14px">
+                <option value="default">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+            </select>
+            <button id="wishlistFilterBtn" type="button" onclick="toggleWishlistFilter()" style="width:auto;margin:0;padding:10px 14px;border-radius:10px;background:#fff;color:#111;border:1px solid #ddd;font-size:14px">♡ Wishlist</button>
+        </div>
     </div>
-    <div id="productGrid" class="grid grid-4"></div>
+    <main id="productGrid" class="grid grid-4"></main>
 </div>
 
 <div id="toast" class="toast">Added to cart 🛒</div>
@@ -378,28 +389,117 @@ function toggleMenu() {
 const grid = document.getElementById("productGrid");
 const cartCount = document.getElementById("cartCount");
 const searchInput = document.getElementById("searchInput");
+const priceFilter = document.getElementById("priceFilter");
 const sortSelect = document.getElementById("sortSelect");
+const wishlistFilterBtn = document.getElementById("wishlistFilterBtn");
+const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+
 let activeCategory = "travis";
+let catalog = [];
+let wishlistIds = [];
+let showWishlistOnly = false;
+
+function buildFallbackCatalog() {
+    const list = [];
+    Object.keys(PRODUCTS).forEach(cat => {
+        PRODUCTS[cat].forEach((p, idx) => {
+            list.push({
+                id: `${cat}-${idx}`,
+                category: cat,
+                index: idx,
+                ...p,
+                stock: { "UK 6": 5, "UK 7": 5, "UK 8": 5, "UK 9": 5 }
+            });
+        });
+    });
+    return list;
+}
+
+async function loadCatalog() {
+    catalog = buildFallbackCatalog();
+    if (isHttp) {
+        try {
+            const res = await fetch("/api/products");
+            if (res.ok) {
+                const data = await res.json();
+                if (Array.isArray(data.products) && data.products.length > 0) {
+                    catalog = data.products;
+                }
+            }
+        } catch (e) {}
+    }
+    await loadWishlist();
+    render(activeCategory);
+}
+
+async function loadWishlist() {
+    if (isHttp) {
+        try {
+            const res = await fetch("/api/wishlist", { credentials: "same-origin" });
+            if (res.ok) {
+                const data = await res.json();
+                wishlistIds = data.wishlist || [];
+                return;
+            }
+        } catch (e) {}
+    }
+    try {
+        wishlistIds = JSON.parse(localStorage.getItem("wishlist")) || [];
+    } catch (e) {
+        wishlistIds = [];
+    }
+}
+
+async function toggleWishlist(productId) {
+    if (isHttp && typeof getCurrentUser === "function" && getCurrentUser()) {
+        try {
+            const res = await fetch("/api/wishlist/toggle", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({ productId })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                wishlistIds = data.wishlist || [];
+                render(activeCategory);
+                return;
+            }
+        } catch (e) {}
+    }
+
+    const idx = wishlistIds.indexOf(productId);
+    if (idx > -1) wishlistIds.splice(idx, 1);
+    else wishlistIds.push(productId);
+    localStorage.setItem("wishlist", JSON.stringify(wishlistIds));
+    render(activeCategory);
+}
+
+function toggleWishlistFilter() {
+    showWishlistOnly = !showWishlistOnly;
+    wishlistFilterBtn.style.background = showWishlistOnly ? "#111" : "#fff";
+    wishlistFilterBtn.style.color = showWishlistOnly ? "#fff" : "#111";
+    wishlistFilterBtn.innerText = showWishlistOnly ? "♥ Wishlist" : "♡ Wishlist";
+    render(activeCategory);
+}
 
 function render(category) {
     activeCategory = category;
     grid.innerHTML = "";
 
     const query = searchInput.value.trim().toLowerCase();
+    const priceRange = priceFilter.value;
     const sortBy = sortSelect.value;
 
-    let items = [];
-    if (query) {
-        Object.keys(PRODUCTS).forEach(cat => {
-            PRODUCTS[cat].forEach((p, idx) => {
-                if (p.name.toLowerCase().includes(query)) {
-                    items.push({ ...p, cat, idx });
-                }
-            });
-        });
-    } else {
-        items = PRODUCTS[category].map((p, idx) => ({ ...p, cat: category, idx }));
-    }
+    let items = catalog.filter(p => {
+        if (showWishlistOnly && !wishlistIds.includes(p.id)) return false;
+        if (!query && !showWishlistOnly && p.category !== category) return false;
+        if (query && !p.name.toLowerCase().includes(query)) return false;
+        if (priceRange === "under-1500" && p.price >= 1500) return false;
+        if (priceRange === "1500-3000" && (p.price < 1500 || p.price > 3000)) return false;
+        if (priceRange === "above-3000" && p.price <= 3000) return false;
+        return true;
+    });
 
     if (sortBy === "price-asc") {
         items.sort((a, b) => a.price - b.price);
@@ -408,40 +508,43 @@ function render(category) {
     }
 
     if (items.length === 0) {
-        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#666;padding:30px 0">No sneakers found matching "${searchInput.value}".</p>`;
+        grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#666;padding:30px 0">No sneakers found matching your filters.</p>`;
         return;
     }
 
     items.forEach(p => {
         const discount = Math.round((1 - p.price / p.mrp) * 100);
+        const isWished = wishlistIds.includes(p.id);
+        const sizes = ["UK 6", "UK 7", "UK 8", "UK 9"].map(s => {
+            const avail = !p.stock || typeof p.stock[s] !== "number" || p.stock[s] > 0;
+            return `<option value="${s}" ${!avail ? "disabled" : ""}>${s}${!avail ? " (Out)" : ""}</option>`;
+        }).join("");
 
         grid.innerHTML += `
         <div>
             <div class="card">
                 <span class="off">${discount}% off</span>
-                <a href="products.html?c=${p.cat}&i=${p.idx}">
-                    <img src="${p.img}" alt="${p.name}">
+                <button type="button" class="wish-btn ${isWished ? "active" : ""}" onclick="toggleWishlist('${p.id}')" aria-label="Toggle wishlist">${isWished ? "♥" : "♡"}</button>
+                <a href="products.html?id=${encodeURIComponent(p.id)}&c=${p.category}&i=${p.index}">
+                    <img src="${p.img}" alt="${p.name}" loading="lazy">
                 </a>
                 <h3>${p.name}</h3>
                 <div class="price">₹${p.price} <span class="old">₹${p.mrp}</span></div>
             </div>
 
-            <select>
-                <option>UK 6</option>
-                <option>UK 7</option>
-                <option>UK 8</option>
-                <option>UK 9</option>
-            </select>
+            <select aria-label="Select size">${sizes}</select>
 
-            <button onclick="addToCart('${p.cat}', ${p.idx}, this)">+ Add</button>
+            <button onclick="addToCart('${p.id}', this)">+ Add</button>
         </div>`;
     });
 }
 
-function addToCart(category, index, btn) {
+function addToCart(productId, btn) {
     const size = btn.previousElementSibling.value;
-    const product = PRODUCTS[category][index];
+    const product = catalog.find(p => p.id === productId);
+    if (!product) return;
     addCartItem({
+        id: product.id,
         name: product.name,
         img: product.img,
         price: product.price,
@@ -463,6 +566,7 @@ function showToast() {
 }
 
 searchInput.addEventListener("input", () => render(activeCategory));
+priceFilter.addEventListener("change", () => render(activeCategory));
 sortSelect.addEventListener("change", () => render(activeCategory));
 
 document.querySelectorAll(".category").forEach(cat => {
@@ -470,15 +574,24 @@ document.querySelectorAll(".category").forEach(cat => {
         document.querySelectorAll(".category").forEach(c => c.classList.remove("active"));
         cat.classList.add("active");
         searchInput.value = "";
+        showWishlistOnly = false;
+        wishlistFilterBtn.style.background = "#fff";
+        wishlistFilterBtn.style.color = "#111";
+        wishlistFilterBtn.innerText = "♡ Wishlist";
         render(cat.dataset.cat);
     });
 });
 
-render("travis");
+window.addEventListener("auth:updated", () => {
+    loadWishlist().then(() => render(activeCategory));
+});
+
+loadCatalog();
 updateCartCount();
 
 </script>
 
+<script src="cart-drawer.js"></script>
 <script src="auth.js"></script>
 <footer class="footer">
     <div class="container footer-grid">

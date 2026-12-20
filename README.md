@@ -75,7 +75,6 @@ RetroSneaks/
 │
 ├── RetroSneaks.png
 ├── payment-methods.jpg
-├── upi-qr.png
 └── other image assets
 ```
 

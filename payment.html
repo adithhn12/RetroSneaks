@@ -106,27 +106,54 @@ body{
 
 <div class="container">
     <div class="card">
-        <h2>Complete Your Payment</h2>
-        <p>Scan QR or use UPI ID</p>
+        <h2 id="payHeading">Complete Your Payment</h2>
+        <p id="paySub">Scan QR or use UPI ID</p>
 
         <div class="amount">₹ <span id="amount">0</span></div>
         <div class="info" id="orderInfo"></div>
 
-        <div class="qr">
-            <img src="upi-qr.png" alt="UPI QR Code">
+        <div id="upiSection">
+            <div class="qr" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px">
+                <svg viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="Dummy Demo QR Code" style="border:1px solid #e5e7eb;border-radius:12px;background:#fff;padding:8px">
+                    <!-- Top-left finder -->
+                    <rect x="10" y="10" width="44" height="44" fill="none" stroke="#111" stroke-width="6"/>
+                    <rect x="22" y="22" width="20" height="20" fill="#111"/>
+                    <!-- Top-right finder -->
+                    <rect x="126" y="10" width="44" height="44" fill="none" stroke="#111" stroke-width="6"/>
+                    <rect x="138" y="22" width="20" height="20" fill="#111"/>
+                    <!-- Bottom-left finder -->
+                    <rect x="10" y="126" width="44" height="44" fill="none" stroke="#111" stroke-width="6"/>
+                    <rect x="22" y="138" width="20" height="20" fill="#111"/>
+                    <!-- Decorative non-scannable modules -->
+                    <rect x="68" y="14" width="10" height="10" fill="#111"/>
+                    <rect x="88" y="14" width="10" height="10" fill="#111"/>
+                    <rect x="104" y="28" width="10" height="10" fill="#111"/>
+                    <rect x="68" y="38" width="10" height="10" fill="#111"/>
+                    <rect x="14" y="68" width="10" height="10" fill="#111"/>
+                    <rect x="34" y="78" width="10" height="10" fill="#111"/>
+                    <rect x="14" y="96" width="10" height="10" fill="#111"/>
+                    <rect x="134" y="70" width="10" height="10" fill="#111"/>
+                    <rect x="154" y="84" width="10" height="10" fill="#111"/>
+                    <rect x="136" y="104" width="10" height="10" fill="#111"/>
+                    <rect x="156" y="126" width="12" height="12" fill="#111"/>
+                    <rect x="126" y="146" width="12" height="12" fill="#111"/>
+                    <rect x="152" y="152" width="16" height="16" fill="#111"/>
+                    <rect x="68" y="134" width="10" height="10" fill="#111"/>
+                    <rect x="88" y="148" width="12" height="12" fill="#111"/>
+                    <rect x="106" y="130" width="10" height="10" fill="#111"/>
+                    <!-- Center DEMO label -->
+                    <rect x="46" y="68" width="88" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                    <text x="90" y="88" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">DEMO QR</text>
+                    <text x="90" y="103" text-anchor="middle" font-size="9" fill="#92400e">DO NOT PAY</text>
+                </svg>
+            </div>
+            <div class="upi-box">
+                <span id="upiId">demo-retrosneaks@upi</span>
+                <button class="copy" onclick="copyUPI()">Copy</button>
+            </div>
         </div>
-        <div class="upi-box">
-            <span id="upiId">9380418163@superyes</span>
-            <button class="copy" onclick="copyUPI()">Copy</button>
-        </div>
-        <p class="info">
-            After completing payment, please take a screenshot and
-            WhatsApp it to <strong>+91 9380418163</strong> for order confirmation.
-        </p>
-        <a href="https://wa.me/919380418163" target="_blank" onclick="completeOrder()">
-            <button class="done">Send Payment Screenshot on WhatsApp</button>
-        </a>
         <button class="done" style="background:#111;margin-top:10px" onclick="paymentDone()">I've Completed Payment</button>
+        <button class="done" style="background:#f3f4f6;color:#111;margin-top:8px" onclick="window.print()">Print Receipt</button>
     </div>
 </div>
 
@@ -167,13 +194,25 @@ const order = JSON.parse(localStorage.getItem("order"));
 
 if (order) {
     document.getElementById("amount").innerText = order.total;
+    if (order.paymentMethod === "COD") {
+        document.getElementById("payHeading").innerText = "Order Confirmed (Cash on Delivery)";
+        document.getElementById("paySub").innerText = "Pay ₹" + order.total + " when your sneakers arrive.";
+        document.getElementById("upiSection").style.display = "none";
+    } else if (order.paymentMethod === "Card") {
+        document.getElementById("payHeading").innerText = "Card Checkout";
+        document.getElementById("paySub").innerText = "Complete your card payment or use UPI below.";
+    }
 
     document.getElementById("orderInfo").innerHTML = `
+        ${order.orderId ? `<strong>Order ID:</strong> ${order.orderId}<br>` : ""}
+        <strong>Status:</strong> ${order.status || "Confirmed"}<br>
+        <strong>Payment:</strong> ${order.paymentMethod || "UPI"}<br>
         <strong>Customer:</strong> ${order.customer.name}<br>
-        <strong>Address:</strong> ${order.customer.address}<br><br>
-        <strong>Items:</strong><br>
+        <strong>Address:</strong> ${order.customer.address}<br>
+        ${order.discount > 0 ? `<strong>Discount (${order.couponCode}):</strong> -₹${order.discount}<br>` : ""}
+        <br><strong>Items:</strong><br>
         ${order.items.map(i =>
-            `${i.name} (${i.size}) × ${i.qty}`
+            `${i.name} (${i.size}) × ${i.qty} — ₹${i.price * i.qty}`
         ).join("<br>")}
     `;
 }

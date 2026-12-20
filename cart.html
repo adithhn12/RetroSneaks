@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>My Cart</title>
+<title>My Cart — RetroSneaks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="styles.css">
 
 <style>
 .logo-img {
@@ -218,9 +219,35 @@ select{padding:6px;border-radius:8px}
 
         <div class="summary">
             <div><span>Subtotal</span><strong>₹<span id="subtotal">0</span></strong></div>
+            <div id="discountRow" style="display:none;color:#16a34a"><span>Discount (<span id="appliedCode"></span>)</span><strong>-₹<span id="discountAmt">0</span></strong></div>
             <div><span>Shipping</span><strong style="color:green">FREE</strong></div>
             <hr>
             <div><strong>Total</strong><strong>₹<span id="total">0</span></strong></div>
+
+            <div style="margin-top:16px">
+                <label style="font-size:12px;font-weight:bold;color:#555;display:block;margin-bottom:4px">Promo Code (try RETRO10 or SNEAK200)</label>
+                <div style="display:flex;gap:8px">
+                    <input id="couponInput" type="text" placeholder="Enter code" style="flex:1;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px">
+                    <button type="button" onclick="applyCoupon()" style="padding:9px 14px;border:none;border-radius:8px;background:#222;color:#fff;cursor:pointer;font-size:13px">Apply</button>
+                </div>
+                <p id="couponMsg" style="font-size:12px;margin-top:4px"></p>
+            </div>
+
+            <div style="margin-top:14px">
+                <label for="deliveryAddress" style="font-size:12px;font-weight:bold;color:#555;display:block;margin-bottom:4px">Delivery Address</label>
+                <textarea id="deliveryAddress" rows="2" placeholder="Enter delivery address" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;resize:vertical"></textarea>
+            </div>
+
+            <div style="margin-top:14px">
+                <label for="paymentMethod" style="font-size:12px;font-weight:bold;color:#555;display:block;margin-bottom:4px">Payment Method</label>
+                <select id="paymentMethod" style="width:100%;padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff">
+                    <option value="UPI">UPI / QR Code</option>
+                    <option value="Card">Debit / Credit Card</option>
+                    <option value="COD">Cash on Delivery (COD)</option>
+                </select>
+            </div>
+
+            <p id="checkoutError" style="color:red;font-size:13px;margin-top:10px"></p>
             <button class="checkout" onclick="goToPayment()">Checkout</button>
 
         </div>
@@ -229,6 +256,10 @@ select{padding:6px;border-radius:8px}
 
 <script>
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
+const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+let currentSubtotal = 0;
+let currentDiscount = 0;
+let activeCouponCode = null;
 
 const items = document.getElementById("items");
 const cartCount = document.getElementById("cartCount");
@@ -242,26 +273,39 @@ function updateCartCount() {
     countEl.innerText = totalQty;
 }
 
+function updateTotalsDisplay() {
+    subtotalEl.innerText = currentSubtotal;
+    const discountRow = document.getElementById("discountRow");
+    if (currentDiscount > 0 && activeCouponCode) {
+        discountRow.style.display = "flex";
+        document.getElementById("appliedCode").innerText = activeCouponCode;
+        document.getElementById("discountAmt").innerText = currentDiscount;
+    } else {
+        discountRow.style.display = "none";
+    }
+    totalEl.innerText = Math.max(0, currentSubtotal - currentDiscount);
+}
+
 function render() {
     items.innerHTML = "";
-    let total = 0;
+    currentSubtotal = 0;
 
     updateCartCount();
 
     if (cart.length === 0) {
         items.innerHTML = "<p>Your cart is empty 🛒</p>";
-        subtotalEl.innerText = 0;
-        totalEl.innerText = 0;
+        currentDiscount = 0;
+        activeCouponCode = null;
+        updateTotalsDisplay();
         return;
     }
 
     cart.forEach((p, i) => {
-        total += (Number(p.price) || 0) * (Number(p.qty) || 1);
-
+        currentSubtotal += (Number(p.price) || 0) * (Number(p.qty) || 1);
 
         items.innerHTML += `
         <div class="cart-card">
-            <img src="${p.img}">
+            <img src="${p.img}" alt="${p.name}">
             <div>
                 <h4>${p.name}</h4>
                 <p>Size: ${p.size}</p>
@@ -278,8 +322,7 @@ function render() {
         </div>`;
     });
 
-    subtotalEl.innerText = total;
-    totalEl.innerText = total;
+    updateTotalsDisplay();
 }
 
 function del(i) {
@@ -294,7 +337,72 @@ function qty(i, q) {
     render();
 }
 
-function goToPayment() {
+async function applyCoupon() {
+    const code = document.getElementById("couponInput").value.trim().toUpperCase();
+    const msgEl = document.getElementById("couponMsg");
+    msgEl.style.color = "red";
+
+    if (!code) {
+        msgEl.innerText = "Enter a coupon code";
+        return;
+    }
+
+    if (isHttp) {
+        try {
+            const res = await fetch("/api/coupons/validate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code, subtotal: currentSubtotal })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                currentDiscount = 0;
+                activeCouponCode = null;
+                msgEl.innerText = data.error || "Invalid coupon";
+                updateTotalsDisplay();
+                return;
+            }
+            currentDiscount = data.discount;
+            activeCouponCode = data.coupon.code;
+            msgEl.style.color = "green";
+            msgEl.innerText = `Applied ${activeCouponCode}: -₹${currentDiscount}`;
+            updateTotalsDisplay();
+            return;
+        } catch (e) {}
+    }
+
+    if (code === "RETRO10" && currentSubtotal >= 1000) {
+        currentDiscount = Math.round(currentSubtotal * 0.1);
+        activeCouponCode = "RETRO10";
+        msgEl.style.color = "green";
+        msgEl.innerText = `Applied RETRO10: -₹${currentDiscount}`;
+    } else if (code === "SNEAK200" && currentSubtotal >= 1500) {
+        currentDiscount = 200;
+        activeCouponCode = "SNEAK200";
+        msgEl.style.color = "green";
+        msgEl.innerText = "Applied SNEAK200: -₹200";
+    } else {
+        currentDiscount = 0;
+        activeCouponCode = null;
+        msgEl.innerText = "Invalid coupon or minimum order not met";
+    }
+    updateTotalsDisplay();
+}
+
+function prefillAddress() {
+    const addrEl = document.getElementById("deliveryAddress");
+    const user = typeof getCurrentUser === "function" ? getCurrentUser() : null;
+    if (user && user.address && !addrEl.value.trim()) {
+        addrEl.value = user.address;
+    }
+}
+
+window.addEventListener("auth:updated", prefillAddress);
+
+async function goToPayment() {
+    const errEl = document.getElementById("checkoutError");
+    errEl.innerText = "";
+
     if (cart.length === 0) {
         alert("Your cart is empty");
         return;
@@ -310,23 +418,62 @@ function goToPayment() {
         return;
     }
 
+    const address = document.getElementById("deliveryAddress").value.trim() || user.address;
+    if (!address) {
+        errEl.innerText = "Please enter a delivery address";
+        return;
+    }
+    const paymentMethod = document.getElementById("paymentMethod").value;
+
+    if (isHttp) {
+        try {
+            const res = await fetch("/api/orders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    items: cart,
+                    address,
+                    couponCode: activeCouponCode,
+                    paymentMethod
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                errEl.innerText = data.error || "Checkout failed";
+                return;
+            }
+            localStorage.setItem("order", JSON.stringify(data.order));
+            localStorage.removeItem("cart");
+            window.location.href = "payment.html";
+            return;
+        } catch (e) {}
+    }
+
     const order = {
+        orderId: "RS-" + Math.floor(1000 + Math.random() * 9000),
         customer: {
             name: user.name,
             email: user.email,
-            address: user.address
+            address
         },
         items: cart,
-        total: totalEl.innerText,
+        subtotal: currentSubtotal,
+        discount: currentDiscount,
+        couponCode: activeCouponCode,
+        total: Math.max(0, currentSubtotal - currentDiscount),
+        paymentMethod,
+        status: paymentMethod === "COD" ? "Confirmed (COD)" : "Confirmed",
         date: new Date().toLocaleString()
     };
 
     localStorage.setItem("order", JSON.stringify(order));
+    localStorage.removeItem("cart");
     window.location.href = "payment.html";
 }
 
-
 render();
+setTimeout(prefillAddress, 150);
 </script>
 
 <footer class="footer">

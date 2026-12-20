@@ -104,6 +104,7 @@ function addCartItem(item) {
         existing.qty = (Number(existing.qty) || 1) + (Number(item.qty) || 1);
     } else {
         cart.push({
+            id: item.id || null,
             name: item.name,
             img: item.img,
             price: Number(item.price),
