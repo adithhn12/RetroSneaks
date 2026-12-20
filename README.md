@@ -1,6 +1,8 @@
 # 👟 RetroSneaks
 
-A modern sneaker e-commerce website built with HTML, CSS and JavaScript, featuring product browsing, user authentication, cart management and a checkout flow.
+A full-stack demonstration sneaker e-commerce web application built with HTML, CSS, JavaScript, and Node.js/Express—featuring product browsing, search and price filtering, wishlist saving, a slide-out cart drawer, secure session authentication, promo codes, simulated checkout, and an admin dashboard.
+
+> **Note:** RetroSneaks is an educational/portfolio demo project and **not a real retail store**. No physical sneakers are stocked, sold, or shipped, and all checkout/payment steps (including the dummy QR code) are simulated.
 
 ## 📸 Preview
 
@@ -8,9 +10,9 @@ A modern sneaker e-commerce website built with HTML, CSS and JavaScript, featuri
 
 ## ✨ Features
 
-### 👟 Sneaker Collections
+### 👟 Sneaker Collections & Filtering
 
-Browse sneakers across multiple collections:
+Browse 28 sneakers across 5 collections with search, price-range filtering (`Under ₹1,500`, `₹1,500 – ₹3,000`, `Above ₹3,000`), price sorting, and a wishlist-only filter:
 
 - Travis Scott
 - Nike Dunks
@@ -18,44 +20,30 @@ Browse sneakers across multiple collections:
 - Air Force 1
 - Adidas
 
-### 🛍️ Product Pages
+### 🛍️ Product Pages & Size Guide
 
-Each sneaker includes a dedicated product view with product information, pricing and an option to add the item to the cart.
+Each sneaker has a dedicated product page (`products.html`) showing live per-size stock counts (`UK 6`–`UK 9`), out-of-stock indicators, and an interactive UK/US/EU/cm **Size Guide** modal.
 
-### 🛒 Shopping Cart
+### 🛒 Slide-Out Cart Drawer & Checkout
 
-The cart system allows users to:
+- Slide-out cart drawer (`cart-drawer.js`) accessible from the navbar on browsing pages
+- Full cart page (`cart.html`) with quantity updates, item removal, editable delivery address, and promo code validation (`RETRO10`, `SNEAK200`)
+- Payment method selection: Simulated UPI (non-scannable Demo QR + `demo-retrosneaks@upi`), Card, or Cash on Delivery (COD)
+- Printable order receipt with generated Order ID (`RS-1001`, etc.)
 
-- Add products
-- Change quantities
-- Remove products
-- View subtotal and total price
-- Continue to checkout
+### 👤 User Authentication & Order History
 
-Cart information is persisted using browser `localStorage`.
+- Password hashing with Node's `crypto.scryptSync` and HMAC-SHA256 signed `HttpOnly` session cookies (with `localStorage` fallback if opened statically)
+- Account modal displaying profile details and past order history with live order statuses
 
-### 👤 User Authentication
+### 🛠️ Admin Dashboard
 
-RetroSneaks includes a client-side login and registration system.
-
-User information and the currently logged-in session are managed using `localStorage`.
-
-### 💳 Checkout & Payment
-
-Users must be logged in before proceeding to checkout.
-
-The checkout flow stores order information and redirects the user to a dedicated payment page containing a UPI/QR-based payment interface.
-
-### 📱 Responsive Interface
-
-The website is designed to adapt across different screen sizes while maintaining a sneaker-focused shopping experience.
+Protected `admin.html` dashboard for admins to add/delete products and update customer order statuses (`Confirmed` → `Processing` → `Shipped` → `Delivered`).
 
 ## 🛠️ Technologies
 
-- HTML5
-- CSS3
-- JavaScript
-- Browser LocalStorage
+- **Frontend:** HTML5, CSS3 (`styles.css`), Vanilla JavaScript (`auth.js`, `products.js`, `cart-drawer.js`)
+- **Backend:** Node.js, Express (`server.js`), JSON persistence (`db.json`)
 
 ## 📁 Project Structure
 
@@ -72,69 +60,63 @@ RetroSneaks/
 ├── cart.html
 ├── payment.html
 ├── info.html
+├── admin.html
+│
+├── server.js
+├── auth.js
+├── products.js
+├── cart-drawer.js
+├── styles.css
+├── package.json
 │
 ├── RetroSneaks.png
 ├── payment-methods.jpg
-└── other image assets
+└── img*.jpg
 ```
 
 ## 🚀 Getting Started
 
-Clone the repository:
+1. Clone the repository:
 
 ```bash
 git clone https://github.com/adithhn12/RetroSneaks.git
+cd RetroSneaks
 ```
 
-Open the project folder and launch:
+2. Install dependencies and start the server:
+
+```bash
+npm install
+npm start
+```
+
+3. Open in your browser:
 
 ```text
-index.html
+http://localhost:3000
 ```
 
-in a web browser.
+### Demo Credentials & Promo Codes
 
-No package installation or backend server is required.
+- **Admin Account:** `admin@retrosneaks.in` / `admin123`
+- **Promo Codes:** `RETRO10` (10% off orders ₹1,000+) • `SNEAK200` (₹200 off orders ₹1,500+)
 
 ## 🔄 Application Flow
 
 ```text
-Home
+Home (index.html)
   ↓
-Browse Collection
+Browse / Search / Filter / Wishlist
   ↓
-Product Details
+Product Details & Size Guide (products.html)
   ↓
-Add to Cart
+Slide-Out Cart Drawer / Cart Page (cart.html)
   ↓
-Cart
+Login / Register (auth.js)
   ↓
-Login / Register
+Apply Promo Code & Checkout
   ↓
-Checkout
+Simulated Payment & Receipt (payment.html)
   ↓
-Payment
+Order History & Admin Status Updates (admin.html)
 ```
-
-## 🎯 Project Goal
-
-RetroSneaks was developed to explore front-end e-commerce development using vanilla web technologies.
-
-The project demonstrates product presentation, client-side state management, authentication flow, cart functionality and a basic checkout experience without relying on a frontend framework.
-
-## 🔮 Future Improvements
-
-- Backend-based authentication
-- Database integration
-- Secure payment gateway integration
-- Product search and filtering
-- Wishlist functionality
-- Order history
-- Admin dashboard
-- Inventory management
-
-## 📌 Note
-
-RetroSneaks is a front-end educational project. Authentication, order data and cart information are currently stored client-side using browser LocalStorage.
-
-Payment functionality is a demonstration interface and is not intended to function as a production payment system.
