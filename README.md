@@ -2,8 +2,6 @@
 
 A full-stack demonstration sneaker e-commerce web application built with HTML, CSS, JavaScript, and Node.js/Express—featuring product browsing, search and price filtering, wishlist saving, a slide-out cart drawer, secure session authentication, promo codes, simulated checkout, and an admin dashboard.
 
-> **Note:** RetroSneaks is an educational/portfolio demo project and **not a real retail store**. No physical sneakers are stocked, sold, or shipped, and all checkout/payment steps (including the dummy QR code) are simulated.
-
 ## 📸 Preview
 
 ![RetroSneaks](RetroSneaks.png)
