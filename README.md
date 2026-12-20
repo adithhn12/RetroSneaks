@@ -67,7 +67,7 @@ RetroSneaks/
 ├── Jordans/
 ├── Travis Scott/
 │
-├── retrosneaks.html
+├── index.html
 ├── products.html
 ├── cart.html
 ├── payment.html
@@ -90,7 +90,7 @@ git clone https://github.com/adithhn12/RetroSneaks.git
 Open the project folder and launch:
 
 ```text
-retrosneaks.html
+index.html
 ```
 
 in a web browser.
