@@ -39,45 +39,122 @@ const PRODUCTS = {
     ]
 };
 
-const PRODUCT_DESCRIPTIONS = {
-    travis: "Premium first-copy sneaker inspired by Travis Scott collaborations. Built for hype and street style.",
-    dunks: "Everyday low-top sneaker with clean design and comfortable fit.",
-    jordan: "Iconic Jordan-inspired style with a modern streetwear touch.",
-    force: "Timeless Air Force design built for durability and comfort.",
-    addidas: "Minimal retro-inspired sneaker for casual everyday wear."
-};
-
-const PRODUCT_DETAILS = {
-    travis: [
-        "Premium first-copy quality",
-        "Hype streetwear design",
-        "True-to-size fit",
-        "Comfortable daily wear"
-    ],
-    dunks: [
-        "Lightweight everyday sneaker",
-        "Clean low-top silhouette",
-        "Easy outfit pairing",
-        "Long-wear comfort"
-    ],
-    jordan: [
-        "Classic Jordan styling",
-        "Padded ankle support",
-        "Durable sole",
-        "Street-ready look"
-    ],
-    force: [
-        "Timeless Air Force shape",
-        "Strong outsole grip",
-        "Daily wear comfort",
-        "Lifestyle-friendly"
-    ],
-    addidas: [
-        "Retro casual design",
-        "Lightweight build",
-        "Soft inner cushioning",
-        "Breathable comfort"
-    ]
+// Stable catalog IDs are shared by the local catalog and the products API.
+const SHOE_INFO = {
+    "travis-0": {
+        about: "A royal blue reverse Swoosh stretches across the pale side panel of the Canary. Yellow overlays frame the toe and heel, with a thin gum edge beneath the white midsole.",
+        features: ["Reverse Swoosh", "Canary yellow", "Gum outsole"]
+    },
+    "travis-1": {
+        about: "Light stitching traces the black panels of the Black Phantom, outlining the oversized reverse Swoosh. The dark laces, midsole and tread keep the rest of the shoe monochrome.",
+        features: ["Contrast stitching", "Black sole", "Low collar"]
+    },
+    "travis-2": {
+        about: "The Utopia edition keeps the white Air Force 1 shape and adds a small handwritten graphic near the heel. The white Swoosh blends into the side panel, leaving the artwork as the main accent.",
+        features: ["Utopia artwork", "Tonal Swoosh", "White low-top"]
+    },
+    "travis-3": {
+        about: "On the Medium Olive, a black reverse Swoosh crosses from the white heel panel onto an olive side panel. A small red mark at the heel stands out above the cream midsole.",
+        features: ["Olive toe box", "Reverse Swoosh", "Red heel accent"]
+    },
+    "travis-4": {
+        about: "Velvet Brown pairs a deep brown upper with a nearly black reverse Swoosh. Lighter brown seams outline the toe and heel, and the brown midsole continues the colour down to the tread.",
+        features: ["Tonal brown", "Reverse Swoosh", "Low collar"]
+    },
+    "travis-5": {
+        about: "A strap crosses the lower laces of the Jumpman Jack. Bright yellow-green panels peek through the cream overlays, and black sections of the outsole wrap up the sides.",
+        features: ["Forefoot strap", "Bright Cactus accents", "Wraparound sole"]
+    },
+    "dunks-0": {
+        about: "Soft rose panels wrap around a white toe box and continue up the lace row. The matching pink Swoosh and outsole repeat the same colour on either side of a white midsole.",
+        features: ["Rose overlays", "White toe box", "Pink tread"]
+    },
+    "dunks-1": {
+        about: "The Cream Dunk uses a slightly darker beige Swoosh to break up the pale upper. Cream laces and a matching sole give the layered panels a subtle tone-on-tone finish.",
+        features: ["Cream upper", "Beige Swoosh", "Tonal laces"]
+    },
+    "dunks-2": {
+        about: "The black Retro Premium uses texture to separate its panels. A fine grid covers the side panel behind the smoother black Swoosh, and the dark sole runs uninterrupted from heel to toe.",
+        features: ["Textured panels", "Tonal branding", "Black outsole"]
+    },
+    "dunks-3": {
+        about: "Warm brown shades run across the toe, laces and side panels of this Retro Premium. A darker heel tab and a lighter caramel sole frame the upper.",
+        features: ["Brown overlays", "Dark heel tab", "Caramel sole"]
+    },
+    "dunks-4": {
+        about: "Chocolate brown overlays frame the cream toe and side panels of this Dunk Low SE. The curved Swoosh meets the rear overlay just below the low collar.",
+        features: ["Cream base", "Brown Swoosh", "Two-tone sole"]
+    },
+    "dunks-5": {
+        about: "This Dunk Low pairs reddish-brown panels with a white base. The dark lace row follows the curve of the toe overlay, while the white midsole separates the upper from the matching dark tread.",
+        features: ["Reddish-brown trim", "White side panels", "Low collar"]
+    },
+    "jordan-0": {
+        about: "The Oil Grey edition combines a grey lace panel, pink toe box and purple heel. A white Swoosh crosses the darker side panel above a bright lime sole.",
+        features: ["Pink toe box", "Purple heel", "Lime sole"]
+    },
+    "jordan-1": {
+        about: "This Air Jordan 1 Low SE uses a wheat colour across the upper, laces and Swoosh. Rows of stitching define the panels, and a pale midsole sits above the gum tread.",
+        features: ["Wheat upper", "Tonal Swoosh", "Gum tread"]
+    },
+    "jordan-2": {
+        about: "The Air Jordan 1 Mid brings the collar up around the ankle, giving the Wings emblem a prominent spot on the black side flap. Light blue accents connect the collar, Swoosh and toe.",
+        features: ["Mid-cut collar", "Wings emblem", "Blue accents"]
+    },
+    "jordan-3": {
+        about: "The Flight Court borrows design elements from the Air Jordan 3, 4 and 5. This pair combines olive and brown panels with a small red accent by the laces and a dark band around the heel.",
+        features: ["Low-cut profile", "Layered upper", "Two-tone midsole"],
+        source: "https://www.nike.com/t/jordan-flight-court-mens-shoes-0Mz8Bg"
+    },
+    "force-0": {
+        about: "Black panels frame the white toe box and heel of the Coconut Milk Black edition. A pale Swoosh crosses the dark side panel, picking up the warm off-white shade of the sole.",
+        features: ["Black overlays", "Light Swoosh", "Cream sole"]
+    },
+    "force-1": {
+        about: "Triple Black carries the same colour from the laces through the thick Air Force 1 sole. The stitched Swoosh and layered toe panel stand out through their raised edges.",
+        features: ["All-black finish", "Tonal stitching", "Low collar"]
+    },
+    "force-2": {
+        about: "White panels, laces and a matching Swoosh give this Air Force 1 a uniform upper. A narrow strip of gum tread adds a warm contrast along the bottom of the white midsole.",
+        features: ["White upper", "Tonal Swoosh", "Gum tread"]
+    },
+    "force-3": {
+        about: "This yellow and white Air Force 1 Mid has a wide ankle strap and a second set of laces across the upper. Printed lettering near the heel and spikes under the forefoot distinguish the Off-White design.",
+        features: ["Ankle strap", "Overlaid laces", "Spiked forefoot"]
+    },
+    "force-4": {
+        about: "A burgundy Swoosh, heel tab and laces contrast with the tan upper. The darker, translucent-looking sole echoes the deep red tones around the collar.",
+        features: ["Tan upper", "Burgundy accents", "Dark sole"]
+    },
+    "force-5": {
+        about: "University Gold highlights the Swoosh and heel tab against a white Air Force 1 upper. The gold outsole creates a second stripe of colour below the thick white midsole.",
+        features: ["Gold Swoosh", "White midsole", "Gold outsole"]
+    },
+    "addidas-0": {
+        about: "Adidas introduced the Handball Spezial in 1979 for indoor handball courts. This version pairs a low white upper with subtle cream stripes, gold side lettering and a flat gum sole.",
+        features: ["Indoor court origins", "Gold lettering", "Gum sole"],
+        source: "https://www.adidas.com/us/go/campaign/originals/archive/spezial"
+    },
+    "addidas-1": {
+        about: "The Cloud White Samba OG sets black Three Stripes and a black heel tab against a white base. A pale grey T-shaped panel wraps around the toe just above the gum sole.",
+        features: ["Black Three Stripes", "Grey T-toe", "Gum sole"]
+    },
+    "addidas-2": {
+        about: "Silver stripes catch the light along the sides of this white Samba OG. A matching silver heel tab and the grey toe overlay sit above a slim brown gum sole.",
+        features: ["Silver stripes", "T-toe overlay", "Low profile"]
+    },
+    "addidas-3": {
+        about: "The Chavarria Forum 84 has a high black collar with a wide strap across the ankle. Three bright red stripes angle down the side, next to a small gold emblem.",
+        features: ["High-top", "Ankle strap", "Red Three Stripes"]
+    },
+    "addidas-4": {
+        about: "A broad fold-over tongue covers the laces of this black Chavarria Jabbar Low. Gold detailing on the tongue and toe stands out against the black stripes and matching sole.",
+        features: ["Fold-over tongue", "Gold detailing", "Black sole"]
+    },
+    "addidas-5": {
+        about: "White Three Stripes cut across the dark upper of this Chavarria Jabbar Low. The oversized pale tongue folds over the laces, matching the cream sole and collar lining.",
+        features: ["Contrast stripes", "Fold-over tongue", "Cream sole"]
+    }
 };
 
 const shoeSizes = ["UK 6", "UK 7", "UK 8", "UK 9"];

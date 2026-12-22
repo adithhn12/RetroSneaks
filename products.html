@@ -47,13 +47,12 @@
                 <strong id="price" style="font-size:20px"></strong>
                 <del id="mrp" style="color:#888;margin-left:10px"></del>
             </p>
-        <div id="desc" style="margin-top:10px;font-size:14px;color:#444"></div>
-        <div id="details"></div>
-            <div class="badges">
-            <div class="badge-box">✔ Premium First Copy</div>
-            <div class="badge-box">✔ Comfortable Daily Wear</div>
-            <div class="badge-box">✔ Streetwear Essential</div>
-        </div>
+            <section id="shoeInfo" hidden>
+                <h2>About this shoe</h2>
+                <p id="desc"></p>
+                <ul class="badges" id="features"></ul>
+                <a id="modelSource" class="policy-link" hidden>Model history &nearr;</a>
+            </section>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
         <span id="stockStatus" role="status" style="font-size:13px;font-weight:bold;color:#16a34a"></span>
@@ -64,13 +63,6 @@
 
     <button class="primary" disabled onclick="add()">Add to Cart</button>
 
-    <details class="extra">
-            <summary>Materials and comfort</summary>
-            <ul>
-                <li>Synthetic upper and rubber outsole</li>
-                <li>Soft cushioned insole for everyday wear</li>
-            </ul>
-        </details>
         <a class="policy-link" href="info.html#shipping">Shipping and payment information &rarr;</a>
         </div>
     </div>
@@ -123,10 +115,20 @@ function applyProduct(p) {
     price.innerText = "₹" + Number(p.price).toLocaleString("en-IN");
     mrp.innerText = "₹" + Number(p.mrp).toLocaleString("en-IN");
 
-    const descText = PRODUCT_DESCRIPTIONS[resolvedCat] || "Premium streetwear sneaker built for comfort and style.";
-    const detailList = PRODUCT_DETAILS[resolvedCat] || ["Premium quality", "True-to-size fit", "Comfortable daily wear"];
-    document.getElementById("desc").innerHTML = `<strong>About this shoe:</strong><br>${descText}`;
-    document.getElementById("details").innerHTML = detailList.map(d => `• ${d}`).join("<br>");
+    const info = SHOE_INFO[p.id];
+    document.getElementById("shoeInfo").hidden = !info;
+    if (info) {
+        document.getElementById("desc").textContent = info.about;
+        document.getElementById("features").replaceChildren(...info.features.map(feature => {
+            const tag = document.createElement("li");
+            tag.className = "badge-box";
+            tag.textContent = feature;
+            return tag;
+        }));
+        const source = document.getElementById("modelSource");
+        source.hidden = !info.source;
+        if (info.source) source.href = info.source;
+    }
 
     refreshProductStock();
 }
