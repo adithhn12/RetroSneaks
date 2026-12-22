@@ -2,112 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>UPI Payment</title>
+<title>Demo checkout | RetroSneaks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{
-    font-family: Arial, sans-serif;
-    background:#f7f7f7;
-}
-
-.navbar{
-    background:black;
-    padding:12px;
-}
-.navbar img{
-    height:65px;
-}
-
-.container{
-    max-width:600px;
-    margin:40px auto;
-    padding:0 15px;
-}
-
-.card{
-    background:white;
-    border-radius:18px;
-    padding:25px;
-    text-align:center;
-    box-shadow:0 10px 30px rgba(0,0,0,0.1);
-}
-
-.card h2{
-    margin-bottom:10px;
-}
-
-.amount{
-    font-size:26px;
-    font-weight:bold;
-    margin:15px 0;
-}
-
-.qr{
-    background:#f5f5f5;
-    padding:20px;
-    border-radius:14px;
-    margin:20px 0;
-}
-.qr img{
-    width:220px;
-}
-
-.upi-box{
-    background:#f5f5f5;
-    padding:12px;
-    border-radius:12px;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-top:10px;
-}
-.upi-box span{
-    font-weight:600;
-}
-.copy{
-    background:black;
-    color:white;
-    border:none;
-    padding:8px 14px;
-    border-radius:8px;
-    cursor:pointer;
-}
-
-.info{
-    font-size:13px;
-    color:#555;
-    margin-top:15px;
-}
-
-.done{
-    margin-top:20px;
-    width:100%;
-    padding:14px;
-    background:black;
-    color:white;
-    border:none;
-    border-radius:12px;
-    font-size:15px;
-    cursor:pointer;
-}
-.done:hover{background:#222}
-</style>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="pages.css">
 </head>
 
-<body>
+<body class="payment-page">
 
-<div class="navbar">
-    <a href="index.html">
-        <img src="RetroSneaks.png" alt="RetroSneaks">
-    </a>
-</div>
+<nav class="navbar">
+    <div class="nav-flex">
+        <a href="index.html"><img class="logo-img" src="RetroSneaks.png" alt="RetroSneaks"></a>
+        <a class="store-link" href="index.html">Shop sneakers</a>
+    </div>
+</nav>
 
 <div class="container">
     <div class="card">
-        <h2 id="payHeading">Complete Your Payment</h2>
-        <p id="paySub">Scan QR or use UPI ID</p>
+        <p class="kicker">Demo checkout</p>
+        <h1 id="payHeading">Review your order</h1>
+        <p id="paySub">This checkout is simulated. No payment is required.</p>
 
         <div class="amount">₹ <span id="amount">0</span></div>
         <div class="info" id="orderInfo"></div>
@@ -152,14 +67,14 @@ body{
                 <button class="copy" onclick="copyUPI()">Copy</button>
             </div>
         </div>
-        <button class="done" style="background:#111;margin-top:10px" onclick="paymentDone()">I've Completed Payment</button>
+        <button class="done primary" onclick="paymentDone()">Finish demo checkout</button>
         <button class="done" style="background:#f3f4f6;color:#111;margin-top:8px" onclick="window.print()">Print Receipt</button>
     </div>
 </div>
 
 <script>
 document.getElementById("amount").innerText =
-    localStorage.getItem("payAmount") || 0;
+    Number(localStorage.getItem("payAmount") || 0).toLocaleString("en-IN");
 
 function copyUPI() {
     const upi = document.getElementById("upiId").innerText;
@@ -182,25 +97,29 @@ function completeOrder() {
         currentOrder.saved = true;
         localStorage.setItem("order", JSON.stringify(currentOrder));
     }
-    localStorage.removeItem("cart");
 }
 
 function paymentDone() {
     completeOrder();
-    alert("Thanks! We’ll verify your payment and contact you shortly.");
+    alert("Thanks! Your demo order is complete.");
     window.location.href = "index.html";
 }
 const order = JSON.parse(localStorage.getItem("order"));
 
-if (order) {
-    document.getElementById("amount").innerText = order.total;
+if (!order) {
+    document.querySelector(".card").innerHTML = `<p class="kicker">Demo checkout</p>
+        <h1>No order to review</h1><p>Start checkout from your cart to see your order here.</p>
+        <a class="primary" href="cart.html">View cart</a>`;
+} else {
+    document.getElementById("amount").innerText = Number(order.total).toLocaleString("en-IN");
     if (order.paymentMethod === "COD") {
         document.getElementById("payHeading").innerText = "Order Confirmed (Cash on Delivery)";
-        document.getElementById("paySub").innerText = "Pay ₹" + order.total + " when your sneakers arrive.";
+        document.getElementById("paySub").innerText = "Demo order only. No payment or delivery is scheduled.";
         document.getElementById("upiSection").style.display = "none";
     } else if (order.paymentMethod === "Card") {
         document.getElementById("payHeading").innerText = "Card Checkout";
-        document.getElementById("paySub").innerText = "Complete your card payment or use UPI below.";
+        document.getElementById("paySub").innerText = "Simulated card checkout. No card details are required.";
+        document.getElementById("upiSection").style.display = "none";
     }
 
     document.getElementById("orderInfo").innerHTML = `
@@ -212,7 +131,7 @@ if (order) {
         ${order.discount > 0 ? `<strong>Discount (${order.couponCode}):</strong> -₹${order.discount}<br>` : ""}
         <br><strong>Items:</strong><br>
         ${order.items.map(i =>
-            `${i.name} (${i.size}) × ${i.qty} — ₹${i.price * i.qty}`
+            `${i.name} (${i.size}) × ${i.qty} — ₹${(i.price * i.qty).toLocaleString("en-IN")}`
         ).join("<br>")}
     `;
 }

@@ -5,21 +5,9 @@
 <title>Admin Dashboard — RetroSneaks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="styles.css">
-<style>
-    body { background: #f5f5f5; }
-    .admin-wrap { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
-    .admin-card { background: #fff; border-radius: 16px; padding: 22px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
-    .admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
-    .admin-form input, .admin-form select { padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
-    .admin-form button { padding: 10px 16px; border: none; border-radius: 8px; background: #111; color: #fff; cursor: pointer; font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
-    th { color: #555; font-size: 12px; text-transform: uppercase; }
-    .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; }
-    .btn-del { background: #fee2e2; color: #b91c1c; }
-</style>
+<link rel="stylesheet" href="pages.css">
 </head>
-<body>
+<body class="admin-page">
 
 <nav class="navbar">
     <div class="container nav">
@@ -45,29 +33,34 @@
     <div id="adminNotice" class="admin-card" style="display:none;text-align:center">
         <h2>Admin Access Required</h2>
         <p style="color:#666;margin:10px 0 16px">Please login with an admin account (e.g., <code>admin@retrosneaks.in</code>) to manage products and orders.</p>
-        <button onclick="openAuth()" style="padding:10px 20px;border:none;border-radius:10px;background:#111;color:#fff;cursor:pointer">Login as Admin</button>
+        <button class="primary" onclick="openAuth()">Login as Admin</button>
     </div>
 
     <div id="adminContent" style="display:none">
-        <div class="admin-card">
+        <p class="kicker">Store management</p>
+        <h1>Admin dashboard</h1>
+        <nav class="topics" aria-label="Dashboard sections">
+            <a href="#new">Add sneaker</a><a href="#orders">Orders</a><a href="#catalog">Products</a>
+        </nav>
+        <div class="admin-card" id="new">
             <h2>Add New Sneaker</h2>
             <form class="admin-form" onsubmit="createProduct(event)">
-                <input id="pName" type="text" placeholder="Sneaker Name" required>
-                <select id="pCat">
+                <label>Sneaker name<input id="pName" type="text" placeholder="Sneaker Name" required></label>
+                <label>Collection<select id="pCat">
                     <option value="travis">Travis Scott</option>
                     <option value="dunks">Nike Dunks</option>
                     <option value="jordan">Air Jordan</option>
                     <option value="force">Air Force</option>
                     <option value="addidas">Adidas</option>
-                </select>
-                <input id="pPrice" type="number" placeholder="Price (₹)" required>
-                <input id="pMrp" type="number" placeholder="MRP (₹)" required>
-                <input id="pImg" type="text" placeholder="Image path (e.g. RetroSneaks.png)">
+                </select></label>
+                <label>Selling price<input id="pPrice" type="number" placeholder="Price (₹)" required></label>
+                <label>MRP<input id="pMrp" type="number" placeholder="MRP (₹)" required></label>
+                <label>Image path<input id="pImg" type="text" placeholder="Image path (e.g. RetroSneaks.png)"></label>
                 <button type="submit">+ Add Product</button>
             </form>
         </div>
 
-        <div class="admin-card" style="overflow-x:auto">
+        <div class="admin-card" id="orders">
             <h2>Customer Orders (<span id="ordersCount">0</span>)</h2>
             <table>
                 <thead>
@@ -83,7 +76,7 @@
             </table>
         </div>
 
-        <div class="admin-card" style="overflow-x:auto">
+        <div class="admin-card" id="catalog">
             <h2>Products (<span id="productsCount">0</span>)</h2>
             <table>
                 <thead>
@@ -128,12 +121,12 @@ async function loadAdminData() {
             ? `<tr><td colspan="5" style="color:#666">No orders yet.</td></tr>`
             : orders.map(o => `
                 <tr>
-                    <td><strong>${o.orderId}</strong><br><small style="color:#666">${o.date}</small></td>
-                    <td>${o.customer.name}<br><small style="color:#666">${o.customer.email}</small></td>
-                    <td>${o.items.map(i => `${i.name} (${i.size}) × ${i.qty}`).join("<br>")}</td>
-                    <td><strong>₹${o.total}</strong><br><small>${o.paymentMethod}</small></td>
-                    <td>
-                        <select onchange="updateOrderStatus('${o.orderId}', this.value)" style="padding:6px;border-radius:6px;border:1px solid #ddd">
+                    <td data-label="Order"><strong>${o.orderId}</strong><br><small style="color:#666">${o.date}</small></td>
+                    <td data-label="Customer">${o.customer.name}<br><small style="color:#666">${o.customer.email}</small></td>
+                    <td data-label="Items">${o.items.map(i => `${i.name} (${i.size}) × ${i.qty}`).join("<br>")}</td>
+                    <td data-label="Total"><strong>₹${Number(o.total).toLocaleString("en-IN")}</strong><br><small>${o.paymentMethod}</small></td>
+                    <td data-label="Status">
+                        <select aria-label="Order status" onchange="updateOrderStatus('${o.orderId}', this.value)" style="padding:6px;border-radius:6px;border:1px solid #ddd">
                             ${STATUS_OPTIONS.map(s => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
                         </select>
                     </td>
@@ -146,23 +139,27 @@ async function loadAdminData() {
         document.getElementById("productsCount").innerText = products.length;
         document.getElementById("productsBody").innerHTML = products.map(p => `
             <tr>
-                <td>${p.name}</td>
-                <td>${p.category}</td>
-                <td>₹${p.price}</td>
-                <td>₹${p.mrp}</td>
-                <td><button class="btn-sm btn-del" onclick="deleteProduct('${p.id}')">Delete</button></td>
+                <td data-label="Name">${p.name}</td>
+                <td data-label="Collection">${p.category}</td>
+                <td data-label="Price">₹${Number(p.price).toLocaleString("en-IN")}</td>
+                <td data-label="MRP">₹${Number(p.mrp).toLocaleString("en-IN")}</td>
+                <td data-label="Action"><button class="btn-sm btn-del" onclick="deleteProduct('${p.id}')">Delete</button></td>
             </tr>
         `).join("");
     }
 }
 
 async function updateOrderStatus(orderId, status) {
-    await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+    const result = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify({ status })
     });
+    if (!result.ok) {
+        alert((await result.json()).error || "Could not update order");
+        await loadAdminData();
+    }
 }
 
 async function createProduct(e) {

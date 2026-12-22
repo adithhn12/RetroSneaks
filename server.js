@@ -318,6 +318,20 @@ app.post("/api/coupons/validate", (req, res) => {
     res.json({ coupon, discount: Math.min(discount, amount) });
 });
 
+// Each request works on a fresh DB snapshot. Only save after every line succeeds.
+function adjustStock(products, items, direction) {
+    for (const { id, size, qty } of items) {
+        const product = products.find(p => p.id === id);
+        if (!product && direction === 1) continue; // Product removed since purchase.
+        const available = product?.stock?.[size];
+        if (!Number.isSafeInteger(available) || !Number.isSafeInteger(qty) || qty < 1 ||
+            available + direction * qty < 0) {
+            return `Insufficient stock for ${product?.name || id} (${size})`;
+        }
+        product.stock[size] += direction * qty;
+    }
+}
+
 // --- Orders Routes ---
 app.post("/api/orders", requireAuth, (req, res) => {
     const { items, address, couponCode, paymentMethod } = req.body || {};
@@ -334,17 +348,16 @@ app.post("/api/orders", requireAuth, (req, res) => {
     const verifiedItems = [];
 
     for (const item of items) {
+        if (!item) return res.status(400).json({ error: "Invalid cart item" });
         const product = db.products.find(
-            (p) => (item.id && p.id === item.id) || p.name === item.name
+            (p) => item.id ? p.id === item.id : p.name === item.name
         );
         if (!product) {
             return res.status(400).json({ error: `Product not found: ${item.name}` });
         }
-        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
-        const size = item.size || "UK 8";
-        const available = product.stock && typeof product.stock[size] === "number" ? product.stock[size] : 0;
-        if (available < qty) {
-            return res.status(400).json({ error: `Insufficient stock for ${product.name} (${size})` });
+        const { qty, size } = item;
+        if (!Number.isSafeInteger(qty) || qty < 1 || typeof size !== "string") {
+            return res.status(400).json({ error: "Invalid quantity or size" });
         }
         subtotal += product.price * qty;
         verifiedItems.push({
@@ -357,11 +370,8 @@ app.post("/api/orders", requireAuth, (req, res) => {
         });
     }
 
-    // Deduct stock
-    for (const vi of verifiedItems) {
-        const product = db.products.find((p) => p.id === vi.id);
-        product.stock[vi.size] -= vi.qty;
-    }
+    const stockError = adjustStock(db.products, verifiedItems, -1);
+    if (stockError) return res.status(400).json({ error: stockError });
 
     let discount = 0;
     let appliedCoupon = null;
@@ -420,6 +430,12 @@ app.patch("/api/admin/orders/:orderId/status", requireAdmin, (req, res) => {
     const db = loadDB();
     const order = db.orders.find((o) => o.orderId === req.params.orderId);
     if (!order) return res.status(404).json({ error: "Order not found" });
+    const wasCancelled = order.status === "Cancelled";
+    const cancelled = status === "Cancelled";
+    if (wasCancelled !== cancelled) {
+        const error = adjustStock(db.products, order.items, cancelled ? 1 : -1);
+        if (error) return res.status(409).json({ error });
+    }
     order.status = status;
     saveDB(db);
     res.json({ order });

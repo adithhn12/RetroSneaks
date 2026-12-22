@@ -6,121 +6,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="styles.css">
 
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,sans-serif;background:#f7f7f7}
-
-.navbar{
-    background:black;
-    padding:12px;
-}
-.navbar img{
-    height:65px;
-}
-
-.container{
-    max-width:900px;
-    margin:40px auto;
-    padding:0 15px;
-}
-
-.section{
-    background:white;
-    padding:30px;
-    border-radius:18px;
-    margin-bottom:30px;
-}
-.section h2{
-    margin-bottom:15px;
-}
-.section p, .section li{
-    color:#444;
-    line-height:1.7;
-    font-size:15px;
-}
-.section ul{
-    padding-left:18px;
-}
-
-.highlight{
-    background:#f5f5f5;
-    padding:12px;
-    border-radius:10px;
-    font-weight:bold;
-    margin-top:10px;
-}
-.footer {
-    background: #0b0b0b;
-    color: white;
-    padding: 50px 0 20px;
-    margin-top: 60px;
-}
-
-.footer-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 40px;
-}
-
-.footer h3 {
-    margin-bottom: 15px;
-    font-size: 18px;
-}
-
-.footer a {
-    display: block;
-    color: #bbb;
-    text-decoration: none;
-    margin-bottom: 8px;
-    font-size: 14px;
-}
-
-.footer a:hover {
-    color: white;
-}
-
-.footer p {
-    font-size: 14px;
-    color: #bbb;
-    margin-bottom: 8px;
-}
-
-.payments {
-    display: flex;
-    gap: 15px;
-    margin-top: 10px;
-}
-
-.payments img {
-    background: white;
-    padding: 8px;
-    border-radius: 8px;
-    height: 45px;
-}
-
-.footer-bottom {
-    text-align: center;
-    margin-top: 40px;
-    font-size: 13px;
-    color: #777;
-    border-top: 1px solid #222;
-    padding-top: 15px;
-}
-</style>
+<link rel="stylesheet" href="pages.css">
 </head>
 
-<body>
+<body class="info-page">
 
-<div class="navbar">
-    <a href="index.html">
-        <img src="RetroSneaks.png" alt="RetroSneaks">
-    </a>
-</div>
+<nav class="navbar">
+    <div class="nav-flex">
+        <a href="index.html"><img class="logo-img" src="RetroSneaks.png" alt="RetroSneaks"></a>
+        <a class="store-link" href="index.html">Shop sneakers</a>
+    </div>
+</nav>
 
 <div class="container">
 
+    <p class="kicker">RetroSneaks</p>
+    <h1>Store information</h1>
+    <nav class="topics" aria-label="Information topics">
+        <a href="#shipping">Shipping</a><a href="#payment">Payment</a><a href="#about">About us</a>
+    </nav>
     <div class="section" id="shipping">
-        <h2>🚚 Shipping Policy (Demo)</h2>
+        <h2>Shipping Policy</h2>
         <p>
             Because RetroSneaks is a demonstration project and not an actual store,
             <strong>no physical shoes are stocked, shipped, or delivered</strong>.
@@ -136,7 +42,7 @@ body{font-family:Arial,sans-serif;background:#f7f7f7}
     </div>
 
     <div class="section" id="payment">
-        <h2>💳 Payment Policy (Demo)</h2>
+        <h2>Payment Policy</h2>
         <p>
             RetroSneaks provides a simulated checkout interface supporting UPI (with a non-scannable demo QR code
             and <code>demo-retrosneaks@upi</code> ID), Card, and Cash on Delivery (COD) options for demonstration purposes.
@@ -150,7 +56,7 @@ body{font-family:Arial,sans-serif;background:#f7f7f7}
     </div>
 
     <div class="section" id="about">
-        <h2>👟 About RetroSneaks</h2>
+        <h2>About RetroSneaks</h2>
         <p>
             <strong>RetroSneaks</strong> is a demonstration full-stack e-commerce web application built as an academic
             and portfolio project. It is <strong>not a real retail store</strong>, and no actual physical

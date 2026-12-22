@@ -80,17 +80,83 @@ const PRODUCT_DETAILS = {
     ]
 };
 
-function getCart() {
+const shoeSizes = ["UK 6", "UK 7", "UK 8", "UK 9"];
+let inventory = [];
+let inventoryReady = false;
+let localInventory = location.protocol === "file:";
+
+function readStoredJson(key, fallback) {
     try {
-        const parsed = JSON.parse(localStorage.getItem("cart"));
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-        return [];
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+        return fallback;
     }
 }
 
+async function loadInventory() {
+    if (!localInventory) {
+        const response = await fetch("/api/products", { cache: "no-store" });
+        // A static development server has no store API.
+        if (response.status === 404) localInventory = true;
+        else {
+            if (!response.ok) throw new Error("Inventory unavailable");
+            const data = await response.json();
+            if (!Array.isArray(data.products)) throw new Error("Inventory unavailable");
+            inventory = data.products;
+        }
+    }
+    if (localInventory) {
+        const saved = readStoredJson("localStock", {});
+        inventory = Object.entries(PRODUCTS).flatMap(([category, list]) =>
+            list.map((p, index) => {
+                const id = `${category}-${index}`;
+                const stock = Object.fromEntries(shoeSizes.map(size => [size, saved[id]?.[size] ?? 5]));
+                return { ...p, category, index, id, stock };
+            })
+        );
+    }
+    inventoryReady = true;
+    const raw = getCart();
+    const adjusted = normalizeCart(raw);
+    if (JSON.stringify(raw) !== JSON.stringify(adjusted)) saveCart(adjusted);
+    return inventory;
+}
+
+function getCart() {
+    const cart = readStoredJson("cart", []);
+    return Array.isArray(cart) ? cart : [];
+}
+
+function stockLimit(id, size) {
+    const count = inventory.find(p => p.id === id)?.stock?.[size];
+    return Number.isSafeInteger(count) && count > 0 ? count : 0;
+}
+
+function remainingStock(id, size, cart = getCart()) {
+    const used = cart.reduce((n, row) => row.id === id && row.size === size ? n + Number(row.qty) : n, 0);
+    return Math.max(0, stockLimit(id, size) - used);
+}
+
+function normalizeCart(rows) {
+    const cart = [];
+    for (const row of rows) {
+        const product = inventory.find(p => row.id ? p.id === row.id : p.name === row.name);
+        if (!product) continue;
+        const { id, name, img, price } = product;
+        const size = row.size;
+        const qty = Math.min(Math.floor(Number(row.qty) || 1), remainingStock(id, size, cart));
+        if (qty <= 0) continue;
+        const existing = cart.find(c => c.id === id && c.size === size);
+        if (existing) existing.qty += qty;
+        else cart.push({ id, name, img, price, size, qty });
+    }
+    return cart;
+}
+
 function saveCart(cart) {
-    localStorage.setItem("cart", JSON.stringify(cart));
+    if (!inventoryReady) return;
+    localStorage.setItem("cart", JSON.stringify(normalizeCart(cart)));
+    window.dispatchEvent(new Event("cartchange"));
 }
 
 function getCartTotalItems() {
@@ -99,19 +165,48 @@ function getCartTotalItems() {
 
 function addCartItem(item) {
     const cart = getCart();
-    const existing = cart.find((c) => c.name === item.name && c.size === item.size);
-    if (existing) {
-        existing.qty = (Number(existing.qty) || 1) + (Number(item.qty) || 1);
-    } else {
-        cart.push({
-            id: item.id || null,
-            name: item.name,
-            img: item.img,
-            price: Number(item.price),
-            size: item.size,
-            qty: Number(item.qty) || 1
-        });
-    }
-    saveCart(cart);
-    return cart;
+    if (!inventoryReady || remainingStock(item.id, item.size, cart) < item.qty) return false;
+    saveCart([...cart, item]);
+    return true;
 }
+
+function commitLocalStock(cart) {
+    const saved = readStoredJson("localStock", {});
+    for (const { id, size, qty } of cart) {
+        saved[id] ??= {};
+        saved[id][size] = stockLimit(id, size) - qty;
+    }
+    localStorage.setItem("localStock", JSON.stringify(saved));
+}
+
+// Keep the chosen size visible when the last available pair is in the cart.
+function refreshSizePicker(select, id, cart) {
+    const selected = select.value;
+    const options = shoeSizes.map(size => {
+        const left = remainingStock(id, size, cart);
+        const label = left ? size + " (" + left + " left)" :
+            size + (stockLimit(id, size) ? " (Max in cart)" : " (Sold out)");
+        const option = new Option(label, size);
+        option.disabled = !left;
+        return option;
+    });
+    select.replaceChildren(...options);
+    select.value = selected || options.find(o => !o.disabled)?.value || shoeSizes[0];
+    const left = remainingStock(id, select.value, cart);
+    const button = select.nextElementSibling;
+    button.disabled = !left;
+    button.textContent = left ? "Add to cart" : stockLimit(id, select.value) ? "Max in cart" : "Sold out";
+    return left;
+}
+
+// Recheck stock when returning from checkout or another tab changes the cart.
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+});
+window.addEventListener("storage", event => {
+    if (event.key === "localStock") {
+        location.reload();
+    } else if (event.key === "cart" && inventoryReady) {
+        window.dispatchEvent(new Event("cartchange"));
+    }
+});

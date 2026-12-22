@@ -167,7 +167,7 @@
         modal.className = "auth-overlay";
         modal.innerHTML = `
             <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-                <span class="close" onclick="closeAuth()" aria-label="Close">&times;</span>
+                <button class="close" onclick="closeAuth()" aria-label="Close">&times;</button>
                 <h2 id="authTitle">Login</h2>
 
                 <div id="authFormSection">
